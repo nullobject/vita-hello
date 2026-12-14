@@ -40,6 +40,7 @@ int main(void) {
         vita2d_swap_buffers();
     }
 
+    vita2d_wait_rendering_done();
     if (pgf) {
         vita2d_free_pgf(pgf);
     }
