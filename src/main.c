@@ -1,5 +1,6 @@
 #include <psp2/ctrl.h>
 #include <psp2/kernel/processmgr.h>
+#include <stdio.h>
 #include <vita2d.h>
 
 #define SCREEN_W 960.0f
@@ -34,6 +35,11 @@ int main(void) {
     float box_x = (SCREEN_W - BOX_SIZE) * 0.5f;
     float box_y = (SCREEN_H - BOX_SIZE) * 0.5f;
 
+    SceUInt64 fps_last_time = sceKernelGetProcessTimeWide();
+    unsigned int fps_frames = 0;
+    float fps = 0.0f;
+    char fps_text[32] = "0.0 FPS";
+
     while (1) {
         sceCtrlPeekBufferPositive(0, &pad, 1);
 
@@ -46,6 +52,16 @@ int main(void) {
         box_x = clampf(box_x + clampf(dx, -1.0f, 1.0f) * MOVE_SPEED, 0.0f, SCREEN_W - BOX_SIZE);
         box_y = clampf(box_y + clampf(dy, -1.0f, 1.0f) * MOVE_SPEED, 0.0f, SCREEN_H - BOX_SIZE);
 
+        fps_frames++;
+        SceUInt64 now = sceKernelGetProcessTimeWide();
+        SceUInt64 elapsed = now - fps_last_time;
+        if (elapsed >= 500000) {
+            fps = (float)fps_frames * 1000000.0f / (float)elapsed;
+            snprintf(fps_text, sizeof(fps_text), "%.1f FPS", fps);
+            fps_frames = 0;
+            fps_last_time = now;
+        }
+
         vita2d_start_drawing();
         vita2d_clear_screen();
 
@@ -55,6 +71,10 @@ int main(void) {
             vita2d_pgf_draw_text(pgf, 40, 80, RGBA8(255, 255, 255, 255), 1.5f, "Hello, PS Vita!");
             vita2d_pgf_draw_text(pgf, 40, 130, RGBA8(180, 200, 220, 255), 1.0f,
                                  "Use the analog sticks to move the box. Press START to exit.");
+
+            int fps_w = vita2d_pgf_text_width(pgf, 1.0f, fps_text);
+            vita2d_pgf_draw_text(pgf, (int)SCREEN_W - fps_w - 24, 40,
+                                 RGBA8(140, 230, 160, 255), 1.0f, fps_text);
         }
 
         vita2d_end_drawing();
